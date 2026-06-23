@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ElitteX Inventarios Challenge PRO</title>
+<style>
+body{margin:0;font-family:Segoe UI,Arial;background:#08152f;color:white}
+.container{max-width:900px;margin:auto;padding:20px}
+.card{background:#10254d;border-radius:18px;padding:20px;box-shadow:0 0 20px rgba(0,0,0,.3)}
+h1,h2{text-align:center;color:#ffd700}
+input,select,button{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:none}
+button{background:#d4af37;font-weight:bold;cursor:pointer}
+.option{background:#1b376c;color:white}
+.progress{height:20px;background:#223;border-radius:20px;overflow:hidden}
+.bar{height:100%;background:#ffd700;width:0%}
+.table{width:100%;border-collapse:collapse}
+.table td,.table th{border:1px solid #445;padding:8px;text-align:center}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div id="start" class="card">
+<h1>📦 ElitteX Inventarios Challenge PRO</h1>
+<input id="player" placeholder="Ingrese su nombre">
+<select id="avatar">
+<option>🌹 Rosa</option>
+<option>🔵 Azul</option>
+<option>🟢 Verde</option>
+<option>⭐ Dorado</option>
+<option>🟣 Morado</option>
+</select>
+<button onclick="startGame()">Comenzar</button>
+
+<h2>🏆 Top Ganadores</h2>
+<table class="table">
+<thead><tr><th>Pos.</th><th>Jugador</th><th>Avatar</th><th>Puntaje</th></tr></thead>
+<tbody id="ranking"></tbody>
+</table>
+</div>
+
+<div id="game" class="card hidden">
+<div><b>Jugador:</b> <span id="nombre"></span> | <b>Avatar:</b> <span id="ava"></span></div>
+<div><b>Nivel:</b> <span id="nivel"></span>/15 | <b>Puntos:</b> <span id="pts">0</span></div>
+<div class="progress"><div id="bar" class="bar"></div></div>
+<h2 id="pregunta"></h2>
+<div id="opciones"></div>
+</div>
+
+</div>
+
+<script>
+const preguntas=[
+["¿Qué es un inventario?",["Préstamo","Bienes almacenados para uso o venta","Impuesto","Contrato"],1],
+["Objetivo principal del control de inventarios",["Controlar existencias y evitar pérdidas","Reducir salarios","Aumentar impuestos","Deudas"],0],
+["¿Qué es inventario físico?",["Conteo real de productos","Factura","Balance","Contrato"],0],
+["¿Qué significa PEPS?",["Primero en Entrar, Primero en Salir","Producto especial","Pago especial","Ninguna"],0],
+["¿Qué significa UEPS?",["Último en Entrar, Primero en Salir","Último en vender","Unidad especial","Ninguna"],0],
+["Método que calcula costo promedio",["PEPS","UEPS","Promedio ponderado","Kardex"],2],
+["¿Qué es el Kardex?",["Registro de entradas y salidas","Factura","Ventas","Contrato"],0],
+["¿Qué es stock mínimo?",["Cantidad máxima","Nivel mínimo necesario","Dañado","Vencido"],1],
+["¿Qué es stock máximo?",["Mayor cantidad permitida","Menor cantidad","Vendido","Defectuoso"],0],
+["Inventario de seguridad",["Existencia adicional","Vencido","Dañado","Ninguna"],0],
+["¿Qué mide la rotación?",["Renovación inventario","Salarios","Impuestos","Préstamos"],0],
+["¿Qué clasifica el ABC?",["Clientes","Productos por importancia","Empleados","Proveedores"],1],
+["Sistema en tiempo real",["Periódico","Perpetuo","Manual","Físico"],1],
+["Inventario periódico",["Continuo","Intervalos","Nunca","Bancos"],1],
+["Importancia de gestionar inventarios",["Evita pérdidas y mejora rentabilidad","Reduce ventas","Impuestos","Desperdicios"],0]
+];
+
+let idx=0,puntos=0,jugador="",avatar="";
+
+function loadRanking(){
+ let r=JSON.parse(localStorage.getItem("elittex_pro")||"[]");
+ let html="";
+ r.forEach((e,i)=>{
+ html+=`<tr><td>${i+1}</td><td>${e.nombre}</td><td>${e.avatar}</td><td>${e.puntos}</td></tr>`;
+ });
+ document.getElementById("ranking").innerHTML=html;
+}
+loadRanking();
+
+function startGame(){
+ jugador=document.getElementById("player").value.trim();
+ avatar=document.getElementById("avatar").value;
+ if(!jugador){alert("Ingrese un nombre");return;}
+ document.getElementById("start").classList.add("hidden");
+ document.getElementById("game").classList.remove("hidden");
+ document.getElementById("nombre").textContent=jugador;
+ document.getElementById("ava").textContent=avatar;
+ render();
+}
+
+function render(){
+ document.getElementById("nivel").textContent=idx+1;
+ document.getElementById("pts").textContent=puntos;
+ document.getElementById("bar").style.width=(idx/preguntas.length*100)+"%";
+ document.getElementById("pregunta").textContent=preguntas[idx][0];
+
+ let html="";
+ preguntas[idx][1].forEach((o,i)=>{
+ html+=`<button class="option" onclick="answer(${i})">${o}</button>`;
+ });
+ document.getElementById("opciones").innerHTML=html;
+}
+
+function answer(i){
+ if(i===preguntas[idx][2]){
+   puntos+=100;
+   alert("✅ Correcto");
+ }else{
+   alert("❌ Incorrecto");
+ }
+ idx++;
+
+ if(idx>=preguntas.length){
+   finish();
+   return;
+ }
+ render();
+}
+
+function finish(){
+ let ranking=JSON.parse(localStorage.getItem("elittex_pro")||"[]");
+ ranking.push({nombre:jugador,avatar:avatar,puntos:puntos});
+ ranking.sort((a,b)=>b.puntos-a.puntos);
+ ranking=ranking.slice(0,10);
+ localStorage.setItem("elittex_pro",JSON.stringify(ranking));
+
+ document.getElementById("game").innerHTML=`
+   <h1>🏆 Juego Completado</h1>
+   <h2>${jugador}</h2>
+   <h2>${avatar}</h2>
+   <h2>Puntaje Final: ${puntos}</h2>
+   <button onclick="location.reload()">Volver al Inicio</button>
+ `;
+}
+</script>
+</body>
+</html>
